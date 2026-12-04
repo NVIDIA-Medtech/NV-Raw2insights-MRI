@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
 """
 Visualize .mat files containing 'img4ranking' data.
 Mimics logic from check_file.ipynb: read with h5py/scipy, normalize, show slices.
