@@ -91,6 +91,14 @@ Adjust `--nproc_per_node` to the number of GPUs on the node. If `MASTER_PORT` is
 - **Config**: All inference-time settings (model architecture, data paths, etc.) are read from the JSON specified by `-c`. Edit the config file or use a copy to change behavior.
 - **Checkpoint**: By default, the checkpoint is determined by `model_variant` in the config and the Hugging Face registry (see [Setup](setup.md)). Override with `-m` to force a local `.pt` file.
 
+Checkpoint loading uses PyTorch's restricted `weights_only=True` loader. Model
+initialization accepts raw state dictionaries and training checkpoints containing
+`net_state_dict`. The main inference checkpoint must contain `net_state_dict`.
+Files requiring arbitrary pickled Python objects are rejected without an unsafe
+retry. Obtain a tensor/state-dictionary checkpoint from the publisher if a legacy
+file is rejected; only re-export legacy files in an isolated environment where
+their origin and contents are trusted.
+
 ## Outputs
 
 The script writes reconstructions and run metadata under the given output directory. Reconstructed images are saved as `.mat` files under `val_img4ranking/` (one file per case, containing the `img4ranking` array). The run also writes a copy of the config (e.g. `config.json`) used for the run.

@@ -16,6 +16,7 @@ from typing import Any
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from checkpoint_io import load_model_state_dict
 from einops import rearrange, repeat
 from models.varnet import CoilSensitivityModel_DCAE
 from monai.apps.reconstruction.networks.nets.utils import divisible_pad_t, inverse_divisible_pad_t
@@ -1128,12 +1129,7 @@ class restormer_mri(nn.Module):
             self.recon_model = self.load_recon_model(self.recon_model)
 
     def load_recon_model(self, recon_model):
-        try:
-            loaded_state_dict = torch.load(self.args.pretrained_recon, map_location="cpu", weights_only=True)
-        except BaseException:
-            loaded_state_dict = torch.load(self.args.pretrained_recon, map_location="cpu", weights_only=False)[
-                "net_state_dict"
-            ]
+        loaded_state_dict = load_model_state_dict(self.args.pretrained_recon)
         current_model_dict = recon_model.state_dict()
         new_state_dict = {}
         loaded_keys = []
@@ -1154,14 +1150,7 @@ class restormer_mri(nn.Module):
         return recon_model
 
     def load_csm_model(self):
-        try:
-            csm_state_dict = torch.load(self.args.pretrained_csm, map_location="cpu", weights_only=True)[
-                "net_state_dict"
-            ]
-        except BaseException:
-            csm_state_dict = torch.load(self.args.pretrained_csm, map_location="cpu", weights_only=False)[
-                "net_state_dict"
-            ]
+        csm_state_dict = load_model_state_dict(self.args.pretrained_csm)
         _, updated_keys, unchanged_keys = copy_model_state(self, csm_state_dict)
         print(f"Loaded pretrained CSM model from {self.args.pretrained_csm}")
 

@@ -23,6 +23,7 @@ import scipy
 import torch
 import torch.distributed as dist
 import torchvision
+from checkpoint_io import load_checkpoint
 from monai.apps.reconstruction.complex_utils import complex_abs, complex_conj_t, complex_mul_t
 from monai.data.fft_utils import fftn_centered, ifftn_centered
 from monai.networks.utils import copy_model_state
@@ -569,7 +570,7 @@ def load_net(
         start_epoch = 0
         start_global_step = 0
 
-        checkpoint_net = torch.load(resume_training_ckpt, map_location=device, weights_only=False)
+        checkpoint_net = load_checkpoint(resume_training_ckpt, map_location=device)
         print(f"resume training net from {resume_training_ckpt}.")
         ignore_schduler_opt_state = False
         print(f"resume training net, ignore_schduler_opt_state: {ignore_schduler_opt_state}")
@@ -606,13 +607,13 @@ def load_net(
             if "wandb_run_id" in checkpoint_net:
                 wandb_run_id = checkpoint_net["wandb_run_id"]
             if resume_rng_state:
-                if "python_rng_state" in checkpoint_net:
+                if checkpoint_net.get("python_rng_state") is not None:
                     random.setstate(checkpoint_net["python_rng_state"])
-                if "numpy_rng_state" in checkpoint_net:
+                if checkpoint_net.get("numpy_rng_state") is not None:
                     np.random.set_state(checkpoint_net["numpy_rng_state"])
-                if "torch_rng_state" in checkpoint_net:
+                if checkpoint_net.get("torch_rng_state") is not None:
                     torch.random.set_rng_state(checkpoint_net["torch_rng_state"].cpu())
-                if "cuda_rng_state" in checkpoint_net:
+                if checkpoint_net.get("cuda_rng_state") is not None:
                     torch.cuda.set_rng_state(checkpoint_net["cuda_rng_state"].cpu())
 
     if is_ddp and torch.cuda.device_count() > 1:
@@ -689,6 +690,13 @@ def save_checkpoint(
         scheduler_state_dict = lr_scheduler.state_dict()
     else:
         scheduler_state_dict = None
+    if numpy_rng_state is not None:
+        # NumPy arrays/scalars require pickle globals that the restricted
+        # loader rejects. Keep RNG state in NumPy's accepted tuple/list form.
+        generator, keys, position, has_gauss, cached_gaussian = numpy_rng_state
+        numpy_rng_state = (
+            generator, keys.tolist(), int(position), int(has_gauss), float(cached_gaussian)
+        )
     torch.save(
         {
             "epoch": epoch + 1,
@@ -697,7 +705,7 @@ def save_checkpoint(
             "optimizer_state_dict": optimizer_state_dict,
             "scheduler_state_dict": scheduler_state_dict,
             "scaler_state_dict": scaler_state_dict,
-            "best_metric": best_metric,
+            "best_metric": float(best_metric),
             "best_metric_epoch": best_metric_epoch,
             "epoch_finished": epoch_finished,
             "wandb_run_id": wandb_run_id,

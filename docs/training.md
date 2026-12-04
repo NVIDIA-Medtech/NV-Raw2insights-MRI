@@ -148,6 +148,14 @@ The config also specifies which pre-trained checkpoint to load (via `model_varia
 - Training saves checkpoints under the experiment directory (e.g. `exp/nv_raw2insights_mri_base_posttrain/`). Exact naming (e.g. `model_filename` or step/epoch-based) is defined in the config and `scripts/train.py`.
 - To **resume** from a run, the train script supports auto-resume: it will detect existing checkpoints in the experiment directory and continue from the latest one when you start training again with the same config.
 
+All checkpoint-loading paths use `weights_only=True` without an unrestricted
+pickle fallback. Newly saved checkpoints encode NumPy RNG state as primitive
+lists and tuples and store the best metric as a Python float so training state
+can be loaded by the restricted loader. Older checkpoints containing NumPy
+objects or other unsupported pickled classes may be rejected even if they were
+created by an earlier version of this repository. Obtain a compatible checkpoint
+from its publisher, or re-export it only in an isolated, trusted environment.
+
 ## Example
 
 Base model, 8 GPUs, one node:
