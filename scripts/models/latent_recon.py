@@ -14,6 +14,7 @@ from typing import Any
 
 import torch
 import torch.nn as nn
+from checkpoint_io import load_model_state_dict
 from models.restormer.restormer import restormer_mri
 from monai.networks.utils import copy_model_state
 from torch.utils.checkpoint import checkpoint
@@ -41,10 +42,7 @@ class Cascaded_MRI_Recon(nn.Module):
         return new_state
 
     def load_recon_model(self):
-        try:
-            recon_state_dict = torch.load(self.pretrain_recon, map_location="cpu", weights_only=True)
-        except BaseException:
-            recon_state_dict = torch.load(self.pretrain_recon, map_location="cpu", weights_only=False)["net_state_dict"]
+        recon_state_dict = load_model_state_dict(self.pretrain_recon)
         if len(set([int(s.split(".")[1]) for s in list(recon_state_dict.keys())])) == 1:  # if single cascade
             for i in range(len(self.cascades)):
                 _, updated_keys, unchanged_keys = copy_model_state(
@@ -85,10 +83,7 @@ class Cascaded_SkipConnected_MRI_Recon(nn.Module):
         return new_state
 
     def load_recon_model(self):
-        try:
-            recon_state_dict = torch.load(self.pretrain_recon, map_location="cpu", weights_only=True)
-        except BaseException:
-            recon_state_dict = torch.load(self.pretrain_recon, map_location="cpu", weights_only=False)["net_state_dict"]
+        recon_state_dict = load_model_state_dict(self.pretrain_recon)
         _, updated_keys, unchanged_keys = copy_model_state(self, recon_state_dict)
         print(f"Loaded pretrained Recon model from {self.pretrain_recon}")
 
@@ -161,10 +156,7 @@ class Flow_MRI_Recon(nn.Module):
         return new_state
 
     def load_recon_model(self):
-        try:
-            recon_state_dict = torch.load(self.pretrain_recon, map_location="cpu", weights_only=True)
-        except BaseException:
-            recon_state_dict = torch.load(self.pretrain_recon, map_location="cpu", weights_only=False)["net_state_dict"]
+        recon_state_dict = load_model_state_dict(self.pretrain_recon)
         if len(set([int(s.split(".")[1]) for s in list(recon_state_dict.keys())])) == 1:  # if single cascade
             _, updated_keys, unchanged_keys = copy_model_state(self.recon_model, self.strip_prefix(recon_state_dict))
         else:
@@ -200,10 +192,7 @@ class Flow_SkipConnected_MRI_Recon(nn.Module):
         self.constant_input_flow = constant_input_flow
 
     def load_recon_model(self):
-        try:
-            recon_state_dict = torch.load(self.pretrain_recon, map_location="cpu", weights_only=True)
-        except BaseException:
-            recon_state_dict = torch.load(self.pretrain_recon, map_location="cpu", weights_only=False)["net_state_dict"]
+        recon_state_dict = load_model_state_dict(self.pretrain_recon)
         _, updated_keys, unchanged_keys = copy_model_state(self, recon_state_dict)
         print(f"Loaded pretrained Recon model from {self.pretrain_recon}")
 
